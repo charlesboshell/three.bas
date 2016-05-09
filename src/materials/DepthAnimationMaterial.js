@@ -1,5 +1,4 @@
 THREE.BAS.DepthAnimationMaterial = function (parameters) {
-
   this.depthPacking = THREE.RGBADepthPacking;
   this.clipping = true;
 
@@ -13,7 +12,6 @@ THREE.BAS.DepthAnimationMaterial = function (parameters) {
   var depthShader = THREE.ShaderLib['depth'];
 
   this.uniforms = THREE.UniformsUtils.merge([depthShader.uniforms, this.uniforms]);
-  //this.vertexShader = depthShader.vertexShader;
   this.vertexShader = this._concatVertexShader();
   this.fragmentShader = depthShader.fragmentShader;
 };
