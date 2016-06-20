@@ -9,13 +9,6 @@ function init() {
   root.renderer.setClearColor(0x222222);
   root.camera.position.set(0, 0, 175);
 
-  var light = new THREE.DirectionalLight();
-  root.add(light);
-
-  light = new THREE.DirectionalLight();
-  light.position.y = -1;
-  root.add(light);
-
   var backgroundBox = new THREE.Mesh(
     new THREE.BoxGeometry(400, 400, 400, 10, 10, 10),
     new THREE.MeshBasicMaterial({
@@ -125,10 +118,12 @@ function Animation(envMap) {
       reflectivity: 0.75,
       //refractionRatio: 0.98
     },
+    // functions for the vertex shader (cannot be used in the fragment shader)
     vertexFunctions: [
       THREE.BAS.ShaderChunk['ease_bezier'],
       THREE.BAS.ShaderChunk['quaternion_rotation']
     ],
+    // parameters for the vertex shader
     vertexParameters: [
       'uniform float uTime;',
       'uniform vec4 uBezierCurve;',
@@ -137,10 +132,12 @@ function Animation(envMap) {
       'attribute vec3 aEndPosition;',
       'attribute vec4 aAxisAngle;'
     ],
+    // varying parameters get injected into both the vertex and the fragment shader
     varyingParameters: [
       'varying float vAlpha;',
       'varying float vProgress;'
     ],
+    // this chunk gets injected at the top of main() of the vertex shader
     vertexInit: [
       'float tProgress = clamp(uTime - aDelayDuration.x, 0.0, aDelayDuration.y) / aDelayDuration.y;',
       'tProgress = easeBezier(tProgress, uBezierCurve);',
@@ -148,29 +145,42 @@ function Animation(envMap) {
 
       'vec4 tQuat = quatFromAxisAngle(aAxisAngle.xyz, aAxisAngle.w * tProgress);'
     ],
+    // this chunk gets injected after <beginnormal_vertex> (before any other normal calculations)
+    // objectNormal (transformed normal) is used throughout the vertex shader
     vertexNormal: [
       'objectNormal = rotateVector(tQuat, objectNormal);'
     ],
+    // this gets injected after <begin_vertex> (before any other normal calculations)
+    // transformed (transformed position) is used throughout the vertex shader
     vertexPosition: [
       'transformed = rotateVector(tQuat, transformed);',
       'transformed += mix(aStartPosition, aEndPosition, tProgress);'
     ],
+    // this chunk gets injected after vertexPosition
     vertexColor: [
       'vAlpha = abs(transformed.x) / 150.0 * 0.9 + 0.1;' // based on rangeX = 300
     ],
+    // functions for the fragment shader (cannot be used in vertex shader)
+    fragmentFunctions: [
+
+    ],
+    // parameters for the fragment shader
     fragmentParameters: [
       'uniform sampler2D uMap2;'
     ],
-    fragmentAlpha: [
-      'diffuseColor.a *= vAlpha;'
-    ],
+    // this chunk overrides <map_fragment>
     // see https://github.com/mrdoob/three.js/blob/master/src/renderers/shaders/ShaderChunk/map_fragment.glsl
     fragmentMap: [
       'vec4 texelColor1 = texture2D(map, vUv);',
       'vec4 texelColor2 = texture2D(uMap2, vUv);',
       'vec4 texelColor = mapTexelToLinear(mix(texelColor1, texelColor2, vProgress));',
       'diffuseColor *= texelColor;'
-    ]
+    ],
+    // this chunk gets injected after <color_fragment>
+    // diffuseColor is used throughout the fragment shader
+    fragmentAlpha: [
+      'diffuseColor.a *= vAlpha;'
+    ],
   });
 
   // for some reason setting the value inside the constructor does not work :'(
