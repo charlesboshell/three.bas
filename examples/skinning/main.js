@@ -9,8 +9,10 @@ window.onload = () => {
   root.add(light);
 
   light = new THREE.DirectionalLight(0xffffff);
-  light.position.y = -1;
+  light.position.z = 1;
   root.add(light);
+
+  // mesh / skeleton based on https://threejs.org/docs/scenes/bones-browser.html
 
   const segmentHeight = 8;
   const segmentCount = 4;
@@ -80,7 +82,9 @@ function createGeometry(sizing) {
     const skinIndex = Math.floor(y / sizing.segmentHeight);
     const skinWeight = (y % sizing.segmentHeight) / sizing.segmentHeight;
 
+    // skinIndices = indices of up to 4 bones for the vertex to be influenced by
     baseGeometry.skinIndices.push(new THREE.Vector4(skinIndex, skinIndex + 1, 0, 0));
+    // skinWeights = weights for each of the bones referenced by index above (between 0 and 1)
     baseGeometry.skinWeights.push(new THREE.Vector4(1 - skinWeight, skinWeight, 0, 0));
   }
 
@@ -100,11 +104,10 @@ function createGeometry(sizing) {
 
   // rotation (this is completely arbitrary)
 
-  const axis = new THREE.Vector3();
-
   geometry.createAttribute('aAxisAngle', 4, function(data, i) {
-    axis.copy(geometry.centroids[i]).normalize();
-    axis.toArray(data);
+    data[0] = 0;
+    data[1] = 0;
+    data[2] = 1;
     data[3] = Math.PI * 2;
   });
 
